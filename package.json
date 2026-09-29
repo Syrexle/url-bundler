@@ -1,0 +1,26 @@
+{
+  "name": "ledger-line",
+  "version": "1.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview",
+    "test": "node --test tests/*.test.js",
+    "test:browser": "playwright test"
+  },
+  "dependencies": {
+    "@filoz/synapse-sdk": "2.0.0",
+    "filecoin-pin": "2.1.1",
+    "multiformats": "14.0.0",
+    "viem": "2.56.8"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.58.2",
+    "vite": "8.3.0"
+  },
+  "engines": {
+    "node": ">=22.12.0"
+  }
+}
