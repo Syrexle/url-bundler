@@ -80,3 +80,16 @@ test('a rejected wallet connection leaves attachments retryable',async ({page})=
   await expect(page.getByRole('button',{name:'Retry upload'})).toBeEnabled();
   await expect(page.locator('#seal-btn')).toBeDisabled();
 });
+test('operator approval requires review and confirmation; cancel does not submit',async ({page})=>{
+  await page.route('**/src/filecoin.js',route=>route.fulfill({contentType:'text/javascript',body:`export async function connectWallet(){return {address:'0x1234567890123456789012345678901234567890',operator:'0x2222222222222222222222222222222222222222',async approveStorage(status){window.approvalCount=(window.approvalCount||0)+1; status('Confirming…'); return '0xabc';}}}`}));
+  await page.goto('/'); await page.locator('.storage-panel summary').click();
+  await page.locator('#review-approval').click();
+  await expect(page.locator('#approval-dialog')).toBeVisible();
+  await expect(page.locator('#approval-dialog')).toContainText('effectively unlimited');
+  expect(await page.evaluate(()=>window.approvalCount||0)).toBe(0);
+  await page.locator('#cancel-approval').click();
+  expect(await page.evaluate(()=>window.approvalCount||0)).toBe(0);
+  await page.locator('#review-approval').click(); await page.locator('#confirm-approval').click();
+  await expect(page.locator('#wallet-status')).toContainText('approval confirmed');
+  expect(await page.evaluate(()=>window.approvalCount)).toBe(1);
+});

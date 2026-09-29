@@ -19,6 +19,7 @@ function validate() {
 function setBusy(value) {
   busy = value;
   $('connect-wallet').disabled = value || connecting;
+  $('review-approval').disabled = value || connecting;
   document.querySelectorAll('.upload-file,.retry-file,.remove-file,.row-remove,.choose-files').forEach(button => { button.disabled = value; });
   validate();
 }
@@ -40,6 +41,32 @@ async function connect() {
   }
 }
 $('connect-wallet').addEventListener('click', connect);
+let approvalWallet = null;
+$('review-approval').addEventListener('click', async () => {
+  if (busy || connecting) return;
+  if (!wallet) await connect();
+  if (!wallet) return;
+  approvalWallet = wallet;
+  $('approval-account').textContent = wallet.address;
+  $('approval-operator').textContent = wallet.operator;
+  $('approval-dialog').showModal();
+});
+$('cancel-approval').addEventListener('click', () => { approvalWallet = null; $('approval-dialog').close(); });
+$('confirm-approval').addEventListener('click', async () => {
+  const connection = approvalWallet;
+  approvalWallet = null;
+  $('approval-dialog').close();
+  if (!connection || connection !== wallet || busy) {
+    $('wallet-status').textContent = 'Wallet changed. Reconnect and review the approval again.';
+    return;
+  }
+  setBusy(true);
+  try {
+    await connection.approveStorage(message => { $('wallet-status').textContent = message; });
+    $('wallet-status').textContent = 'Storage-operator approval confirmed. Retry your file upload.';
+  } catch (error) { $('wallet-status').textContent = errorText(error); }
+  finally { setBusy(false); }
+});
 function walletChanged() {
   wallet = null;
   $('wallet-status').textContent = 'Wallet or network changed. Connect again before uploading.';

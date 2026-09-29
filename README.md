@@ -8,7 +8,7 @@ Live deployment: https://url-bundler.vercel.app (local changes require a new dep
 
 1. Enter a transaction URL and optional label. Select **Attach files** on that entry.
 2. Connect an Ethereum-compatible browser wallet (for example, MetaMask) and switch to Filecoin mainnet when prompted.
-3. Set up your own storage funding and service permissions in the [Filecoin Pay console](https://pay.filecoin.cloud/console). Keep FIL in your wallet for gas and USDFC in your Filecoin Pay account. The app checks funding before uploading and does not automatically deposit tokens or grant spending allowances.
+3. Set up your own storage funding and service permissions in the [Filecoin Pay console](https://pay.filecoin.cloud/console). Keep FIL in your wallet for gas and USDFC in your Filecoin Pay account. The app checks funding before uploading and reports deposit shortfalls separately from operator permissions. It never automatically deposits tokens. If approval is missing, choose **Review storage approval**, inspect the operator and permission scope, then choose **Approve operator in wallet**. This explicit action grants the SDK-required maximum USDFC rate and lockup allowances within Filecoin Pay, with the network default lockup period; it can affect current and future deposited funds. Canceling the review sends no transaction.
 4. Click **Upload to Filecoin** for each file and approve the wallet's signing requests. Each file is encoded as UnixFS in a CAR and stored with two provider copies through Synapse. Dataset metadata enables IPFS indexing, and piece metadata records the IPFS root CID.
 5. Generate and copy the bundle link once all files finish uploading. Recipients open each attachment beneath its transaction without connecting a wallet.
 

@@ -1,7 +1,7 @@
 import { Synapse, mainnet } from '@filoz/synapse-sdk';
 import { custom } from 'viem';
 import { createCarFromFile } from 'filecoin-pin/core/unixfs';
-import { uploadPrepared } from './upload.js';
+import { uploadPrepared, approveStorageOperator } from './upload.js';
 import { MAX_FILE_SIZE } from './bundle.js';
 
 export async function connectWallet(provider = window.ethereum) {
@@ -26,6 +26,10 @@ export async function connectWallet(provider = window.ethereum) {
   const synapse = Synapse.create({ account: address, chain: mainnet, transport: custom(provider), source: 'ledger-line', withCDN: false });
   return {
     address,
+    operator: mainnet.contracts.fwss.address,
+    async approveStorage(status) {
+      return approveStorageOperator(synapse, assertWallet, status);
+    },
     async upload(file, status) {
       if (file.size > MAX_FILE_SIZE) throw new Error('Files must be 25 MB or smaller.');
       await assertWallet();

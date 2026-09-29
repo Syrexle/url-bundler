@@ -427,6 +427,9 @@
   .entry-group { border-top: 1px solid var(--border); }
   .attachment-link { display: block; }
   @media (max-width: 420px) { .page { padding: 32px 16px 60px; } .tagline { display: none; } }
+  dialog { max-width: 480px; width: calc(100% - 48px); background: var(--surface); color: var(--text); border: 1px solid var(--border-strong); border-radius: 6px; padding: 24px; font-size: 13px; overflow-wrap: anywhere; }
+  dialog::backdrop { background: #0008; }
+  dialog h2 { font-family: "Rajdhani", sans-serif; }
   [hidden] { display: none !important; }
 </style>
 
@@ -453,6 +456,7 @@
       <summary>File attachments · Filecoin + IPFS</summary>
       <p>Connect your wallet to attach files to any transaction. You pay for storage with your own Filecoin account.</p>
       <button type="button" class="small-btn" id="connect-wallet">Connect Filecoin wallet</button>
+      <button type="button" class="small-btn" id="review-approval">Review storage approval</button>
       <p id="wallet-status" role="status" aria-live="polite">No wallet connected.</p>
       <a href="https://pay.filecoin.cloud/console" target="_blank" rel="noopener noreferrer">Set up storage funding &amp; permissions ↗</a>
       <p>Use Filecoin mainnet. Keep FIL for gas and USDFC in your Filecoin Pay account. Storage has ongoing costs.</p>
@@ -504,6 +508,16 @@
   <footer>links in the URL &middot; optional files on Filecoin / IPFS</footer>
 </div>
 
+<dialog id="approval-dialog" aria-labelledby="approval-title">
+  <h2 id="approval-title">Approve Filecoin Warm Storage</h2>
+  <p>Account: <span id="approval-account" class="mono"></span></p>
+  <p>Operator: <span id="approval-operator" class="mono"></span></p>
+  <p>This grants the Warm Storage operator maximum (effectively unlimited) USDFC payment-rate and lockup allowances within Filecoin Pay, with the network's default maximum lockup period. It can create storage payment streams and lock deposited funds, including future deposits.</p>
+  <p>This action does not deposit or transfer additional USDFC into Filecoin Pay. The approval transaction costs FIL gas. You can manage or revoke operator permissions separately.</p>
+  <p>Your wallet will show the transaction for final approval.</p>
+  <button type="button" class="small-btn" id="cancel-approval">Cancel</button>
+  <button type="button" class="small-btn" id="confirm-approval">Approve operator in wallet</button>
+</dialog>
 <script type="module" src="/src/app.js"></script>
 
 </html>
