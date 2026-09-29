@@ -1,95 +1,102 @@
 import { test, expect } from '@playwright/test';
 const cid = 'bafkreigh2akiscaildcw4535x3w5mdo4usg4imc6z4v5m44xqjuwkv6fhu';
-async function mockStorage(page, fails = false) {
-  await page.route('**/src/filecoin.js', route => route.fulfill({contentType:'text/javascript',body:`export async function connectWallet(){return {address:'0x1234567890123456789012345678901234567890',async upload(file,status){ status('Uploading…'); await new Promise(resolve=>setTimeout(resolve,150)); ${fails ? "throw new Error('Insufficient storage funds');" : `return {name:file.name,size:file.size,cid:'${cid}'};`} }}}`}));
-}
-test('upload an attachment, share, and open its entry without a wallet', async ({page}) => {
-  await mockStorage(page); await page.goto('/');
+const file = (name='receipt.txt',bytes=Buffer.from('receipt')) => ({name,mimeType:'application/octet-stream',buffer:bytes});
+const hash = payload => Buffer.from(JSON.stringify(payload)).toString('base64url');
+
+test('notes and binary attachments share and download in a fresh browser session, without uploads',async({page,browser})=>{
+  const bytes=Buffer.from([0,255,128,60,10,1]);
+  const requests=[];page.on('request',request=>{if(request.method()!=='GET')requests.push(request.url());});
+  await page.goto('/');
+  await expect(page.getByText('Connect Filecoin wallet')).toHaveCount(0);
   await page.locator('.row-url').first().fill('https://basescan.org/tx/123');
-  await page.locator('.file-input').first().setInputFiles({name:'receipt.txt',mimeType:'text/plain',buffer:Buffer.from('receipt')});
-  await expect(page.locator('#seal-btn')).toBeDisabled();
-  await page.getByRole('button',{name:'Upload to Filecoin',exact:true}).click();
-  await expect(page.getByText(/Stored on Filecoin/)).toBeVisible();
-  await page.getByRole('button',{name:'Generate bundle link'}).click();
-  const link = await page.locator('#result-link').inputValue();
-  expect(link).not.toContain('0x1234567890123456789012345678901234567890');
-  await page.goto(link);
-  await expect(page.locator('.entry-attachments a')).toHaveText('receipt.txt · 7 B ↗');
-  await expect(page.locator('.entry-attachments a')).toHaveAttribute('href',new RegExp('/ipfs/'+cid));
-  await expect(page.locator('#create-view')).toBeHidden();
+  await page.locator('.row-note').first().fill('Receipt ✓\n<script>window.bad=true</script>');
+  await page.locator('.file-input').first().setInputFiles(file('receipt 日本.bin',bytes));
+  await expect(page.getByText('Embedded in the link · no upload')).toBeVisible();
+  await page.locator('#seal-btn').click();
+  const link=await page.locator('#result-link').inputValue();
+  await expect(page.locator('#link-size')).toContainText(link.length.toLocaleString()+' / 32,000');
+  const context=await browser.newContext();const viewer=await context.newPage();
+  await viewer.goto(link);
+  await expect(viewer.locator('.entry-note')).toHaveText('Receipt ✓\n<script>window.bad=true</script>');
+  expect(await viewer.evaluate(()=>window.bad)).toBeUndefined();
+  const downloadPromise=viewer.waitForEvent('download');
+  await viewer.getByRole('button',{name:/Download receipt 日本.bin/}).click();
+  const download=await downloadPromise;
+  expect(download.suggestedFilename()).toBe('receipt 日本.bin');
+  const chunks=[];for await(const chunk of await download.createReadStream())chunks.push(chunk);
+  expect(Buffer.concat(chunks)).toEqual(bytes);
+  expect(requests).toEqual([]);
+  await context.close();
 });
-test('upload failure keeps file for retry and blocks incomplete bundles',async ({page})=>{
-  await mockStorage(page,true); await page.goto('/');
-  await page.locator('.row-url').first().fill('https://example.com');
-  await page.locator('.file-input').first().setInputFiles({name:'receipt.txt',mimeType:'text/plain',buffer:Buffer.from('receipt')});
-  await page.getByRole('button',{name:'Upload to Filecoin',exact:true}).click();
-  await expect(page.getByText('Insufficient storage funds')).toBeVisible();
-  await expect(page.locator('#seal-btn')).toBeDisabled();
-  await expect(page.getByRole('button',{name:'Retry upload'})).toBeEnabled();
-  await page.getByRole('button',{name:'Remove receipt.txt'}).click();
+test('rejects oversized files and preserves existing entries',async({page})=>{
+  await page.goto('/');await page.locator('.row-url').first().fill('https://example.com');
+  await page.locator('.file-input').first().setInputFiles(file('large.pdf',Buffer.alloc(8193)));
+  await expect(page.locator('#editor-status')).toContainText('8 KB or smaller');
+  await expect(page.locator('.file-list li')).toHaveCount(0);
   await expect(page.locator('#seal-btn')).toBeEnabled();
 });
-test('legacy links render and malicious URL schemes do not',async ({page})=>{
-  const hash = data=>Buffer.from(JSON.stringify(data)).toString('base64url');
+test('warns for long links, blocks over-budget links, and recovers after removing a file',async({page})=>{
+  await page.goto('/');await page.locator('.row-url').first().fill('https://example.com');
+  await page.locator('.file-input').first().setInputFiles(file('one.bin',Buffer.alloc(8192)));
+  await expect(page.locator('#link-size')).toContainText('Long link');
+  await expect(page.locator('#seal-btn')).toBeEnabled();
+  await page.locator('.file-input').first().setInputFiles([file('two.bin',Buffer.alloc(8192)),file('three.bin',Buffer.alloc(8192))]);
+  await expect(page.locator('#link-size')).toContainText('Too long');
+  await expect(page.locator('#seal-btn')).toBeDisabled();
+  await page.getByRole('button',{name:'Remove three.bin',exact:true}).click();
+  await expect(page.locator('#seal-btn')).toBeEnabled();
+  await page.locator('#seal-btn').click();
+  expect((await page.locator('#result-link').inputValue()).length).toBeLessThanOrEqual(32000);
+});
+test('external file links and existing IPFS links remain readable',async({page})=>{
+  await page.goto('/');await page.locator('.row-url').first().fill('https://example.com');
+  await page.locator('.shared-file summary').first().click();
+  await page.locator('.shared-url').first().fill('javascript:alert(1)');
+  await page.locator('.add-file-link').first().click();
+  await expect(page.locator('#editor-status')).toContainText('HTTP or HTTPS');
+  await page.locator('.shared-url').first().fill('https://example.org/report.pdf');
+  await page.locator('.shared-label').first().fill('Full report');
+  await page.locator('.add-file-link').first().click();await page.locator('#seal-btn').click();
+  await page.goto(await page.locator('#result-link').inputValue());
+  await expect(page.locator('.entry-attachments a')).toHaveAttribute('href','https://example.org/report.pdf');
+  await page.goto('/#'+hash({t:'Old IPFS',i:[['Swap','https://example.com',[{name:'receipt.pdf',cid,size:10000}]]]}));
+  await expect(page.locator('.entry-attachments a')).toHaveAttribute('href',new RegExp('/ipfs/'+cid));
+});
+test('legacy links render while malformed files and unsafe entry URLs are rejected',async({page})=>{
   await page.goto('/#'+hash({t:'Legacy',i:[['Swap','https://example.com']]}));
   await expect(page.locator('#view-title')).toHaveText('Legacy');
-  await page.goto('/#'+hash({t:'Bad',i:[['Unsafe','javascript:alert(1)']]}));
-  await expect(page.locator('#editor-status')).toHaveText('This bundle link is invalid or incomplete.');
-  await expect(page.locator('#view-view')).toBeHidden();
+  for(const entry of [['Unsafe','javascript:alert(1)'],['','https://example.com',[{name:'bad',size:4,data:'YQ=='}]]]){
+    await page.goto('/#'+hash({t:'Bad',i:[entry]}));
+    await expect(page.locator('#editor-status')).toHaveText('This bundle link is invalid or incomplete.');
+    await expect(page.locator('#view-view')).toBeHidden();
+  }
 });
-test('pasting URLs retains existing attachments and title edits invalidate generated links',async ({page})=>{
-  await mockStorage(page); await page.goto('/');
-  await page.locator('.row-url').first().fill('https://example.com');
-  await page.locator('.file-input').first().setInputFiles({name:'file.txt',mimeType:'text/plain',buffer:Buffer.from('file')});
-  await page.getByRole('button',{name:'Upload to Filecoin',exact:true}).click();
-  await expect(page.getByText(/Stored on Filecoin/)).toBeVisible();
-  await page.locator('#paste-toggle').click(); await page.locator('#paste-area').fill('https://example.org');
-  await page.locator('#import-urls').click();
-  await expect(page.getByText(/Stored on Filecoin/)).toBeVisible();
-  await page.locator('#seal-btn').click(); await expect(page.locator('#result')).toBeVisible();
-  await page.locator('#bundle-title').fill('New title'); await expect(page.locator('#result')).toBeHidden();
+test('pasting URLs retains notes and attachments; edits invalidate generated links',async({page})=>{
+  await page.goto('/');await page.locator('.row-url').first().fill('https://example.com');
+  await page.locator('.row-note').first().fill('Keep me');
+  await page.locator('.file-input').first().setInputFiles(file());
+  await expect(page.getByText('Embedded in the link · no upload')).toBeVisible();
+  await page.locator('#paste-toggle').click();await page.locator('#paste-area').fill('https://example.org');await page.locator('#import-urls').click();
+  await expect(page.locator('.row-note').first()).toHaveValue('Keep me');
+  await expect(page.getByText('Embedded in the link · no upload')).toBeVisible();
+  await page.locator('#seal-btn').click();await expect(page.locator('#result')).toBeVisible();
+  await page.locator('.row-note').first().fill('Changed');await expect(page.locator('#result')).toBeHidden();
 });
-test('wallet module loads and missing wallet has a clear message',async ({page})=>{
-  await page.goto('/'); await page.locator('.storage-panel summary').click();
-  await page.locator('#connect-wallet').click();
-  await expect(page.locator('#wallet-status')).toContainText('Install an Ethereum-compatible browser wallet',{timeout:30000});
-});
-test('mobile editor fits the viewport',async ({page})=>{
-  await page.setViewportSize({width:375,height:812}); await page.goto('/');
-  expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBe(375);
-});
-test('real wallet adapter connects through EIP-1193 without requesting secrets',async ({page})=>{
-  await page.goto('/');
-  const result=await page.evaluate(async()=>{
-    const methods=[];
-    const provider={async request({method}) { methods.push(method); if(method==='eth_chainId')return '0x13a'; if(method==='eth_requestAccounts'||method==='eth_accounts')return ['0x1234567890123456789012345678901234567890']; throw new Error('Unexpected RPC: '+method); }};
-    const {connectWallet}=await import('/src/filecoin.js');
-    const wallet=await connectWallet(provider);
-    return {address:wallet.address,methods};
-  });
-  expect(result.address).toBe('0x1234567890123456789012345678901234567890');
-  expect(result.methods).toContain('eth_requestAccounts');
-  expect(result.methods.every(method=>['eth_requestAccounts','eth_accounts','eth_chainId'].includes(method))).toBe(true);
-});
-test('a rejected wallet connection leaves attachments retryable',async ({page})=>{
-  await page.addInitScript(()=>{window.ethereum={request:async()=>{throw Object.assign(new Error('Rejected'),{code:4001});},on(){}};});
-  await page.goto('/'); await page.locator('.row-url').first().fill('https://example.com');
-  await page.locator('.file-input').first().setInputFiles({name:'file.txt',mimeType:'text/plain',buffer:Buffer.from('file')});
-  await page.getByRole('button',{name:'Upload to Filecoin',exact:true}).click();
-  await expect(page.locator('#wallet-status')).toContainText('Request declined');
-  await expect(page.getByRole('button',{name:'Retry upload'})).toBeEnabled();
+test('file read failures block sharing until removed',async({page})=>{
+  await page.addInitScript(()=>{File.prototype.arrayBuffer=async()=>{throw new Error('Cannot read selected file');};});
+  await page.goto('/');await page.locator('.row-url').first().fill('https://example.com');
+  await page.locator('.file-input').first().setInputFiles(file());
+  await expect(page.getByText('Cannot read selected file')).toBeVisible();
   await expect(page.locator('#seal-btn')).toBeDisabled();
+  await page.getByRole('button',{name:'Remove receipt.txt'}).click();await expect(page.locator('#seal-btn')).toBeEnabled();
 });
-test('operator approval requires review and confirmation; cancel does not submit',async ({page})=>{
-  await page.route('**/src/filecoin.js',route=>route.fulfill({contentType:'text/javascript',body:`export async function connectWallet(){return {address:'0x1234567890123456789012345678901234567890',operator:'0x2222222222222222222222222222222222222222',async approveStorage(status){window.approvalCount=(window.approvalCount||0)+1; status('Confirming…'); return '0xabc';}}}`}));
-  await page.goto('/'); await page.locator('.storage-panel summary').click();
-  await page.locator('#review-approval').click();
-  await expect(page.locator('#approval-dialog')).toBeVisible();
-  await expect(page.locator('#approval-dialog')).toContainText('effectively unlimited');
-  expect(await page.evaluate(()=>window.approvalCount||0)).toBe(0);
-  await page.locator('#cancel-approval').click();
-  expect(await page.evaluate(()=>window.approvalCount||0)).toBe(0);
-  await page.locator('#review-approval').click(); await page.locator('#confirm-approval').click();
-  await expect(page.locator('#wallet-status')).toContainText('approval confirmed');
-  expect(await page.evaluate(()=>window.approvalCount)).toBe(1);
+test('notes on entries without a URL are not silently discarded',async({page})=>{
+  await page.goto('/');await page.locator('.row-url').first().fill('https://example.com');
+  await page.locator('.row-note').nth(1).fill('Important note');
+  await expect(page.locator('#seal-btn')).toBeDisabled();
+  await page.locator('.row-url').nth(1).fill('https://example.org');await expect(page.locator('#seal-btn')).toBeEnabled();
+});
+test('mobile editor fits the viewport',async({page})=>{
+  await page.setViewportSize({width:375,height:812});await page.goto('/');
+  expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBe(375);
 });

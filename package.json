@@ -11,10 +11,7 @@
     "test:browser": "playwright test"
   },
   "dependencies": {
-    "@filoz/synapse-sdk": "2.0.0",
-    "filecoin-pin": "2.1.1",
-    "multiformats": "14.0.0",
-    "viem": "2.56.8"
+    "multiformats": "14.0.0"
   },
   "devDependencies": {
     "@playwright/test": "1.58.2",

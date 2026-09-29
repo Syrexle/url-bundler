@@ -34,3 +34,33 @@ test('blocks sharing pending or failed files and attachments without an entry UR
   assert.equal(canGenerate([{...row,url:'',files:[{status:'done'}]}]),false);
   assert.equal(canGenerate([{...row,url:''}]),false);
 });
+
+test('embedded binary files and entry notes survive a bundle round trip', () => {
+  const bytes = Uint8Array.from([0, 255, 128, 60, 10]);
+  const payload = {t:'Receipt',i:[['Swap','https://example.com',[{name:'tiny.bin',size:5,data:Buffer.from(bytes).toString('base64')}],'Paid ✓\nSecond line']]};
+  assert.deepEqual(decodeBundle(encodeBundle(payload)),payload);
+});
+test('shared attachment URLs work alongside old IPFS references', () => {
+  const external = {name:'Full report',url:'https://example.com/shared/report.pdf'};
+  const payload = {t:'Links',i:[['Swap','https://example.com',[external,attachment],'Note']]};
+  assert.deepEqual(decodeBundle(encodeBundle(payload)),payload);
+  assert.equal(attachmentUrl(external),external.url);
+});
+test('rejects malformed embedded files, size mismatches, unsafe shared links and oversized notes', () => {
+  const invalid = [
+    {name:'bad',size:1,data:'!!!!'},
+    {name:'bad',size:100,data:'YQ=='},
+    {name:'big',size:8193,data:Buffer.alloc(8193).toString('base64')},
+    {name:'unsafe',url:'javascript:alert(1)'},
+    {name:'ambiguous',url:'https://example.com',data:'YQ==',size:1},
+  ];
+  for(const file of invalid) assert.throws(()=>encodeBundle({t:'',i:[['','https://example.com',[file]]]}));
+  assert.throws(()=>encodeBundle({t:'',i:[['','https://example.com',[],'x'.repeat(4001)]]}));
+});
+test('notes without a transaction URL prevent silent data loss',()=>{
+  assert.equal(canGenerate([{label:'',url:'',files:[],note:'Keep this note'}]),false);
+  assert.equal(canGenerate([{label:'',url:'https://example.com',files:[],note:''},{label:'',url:'',files:[],note:'Keep this note'}]),false);
+});
+test('generated bundle payloads cannot exceed the link budget',()=>{
+  assert.throws(()=>encodeBundle({t:'x'.repeat(32000),i:[['','https://example.com']]}),/large|long|limit/i);
+});

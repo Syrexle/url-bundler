@@ -427,9 +427,15 @@
   .entry-group { border-top: 1px solid var(--border); }
   .attachment-link { display: block; }
   @media (max-width: 420px) { .page { padding: 32px 16px 60px; } .tagline { display: none; } }
-  dialog { max-width: 480px; width: calc(100% - 48px); background: var(--surface); color: var(--text); border: 1px solid var(--border-strong); border-radius: 6px; padding: 24px; font-size: 13px; overflow-wrap: anywhere; }
-  dialog::backdrop { background: #0008; }
-  dialog h2 { font-family: "Rajdhani", sans-serif; }
+  .row-note { min-height: 68px; border: 0; border-top: 1px solid var(--border); border-radius: 0; font-size: 12.5px; padding: 10px 12px; resize: vertical; }
+  .shared-file { margin-top: 10px; }
+  .shared-file summary { cursor: pointer; color: var(--text-muted); }
+  .shared-file input { border: 1px solid var(--border); margin: 8px 0; }
+  .entry-note { margin: 0 12px 14px 38px; font-size: 13px; white-space: pre-wrap; overflow-wrap: anywhere; }
+  .link-size { font: 11px "IBM Plex Mono", monospace; color: var(--text-muted); margin: 16px 0; overflow-wrap: anywhere; }
+  .link-warning { color: var(--yellow); }
+  .link-size.file-error { color: var(--bad); }
+  .attachment-download { text-align: left; overflow-wrap: anywhere; max-width: 100%; }
   [hidden] { display: none !important; }
 </style>
 
@@ -452,16 +458,11 @@
       <input type="text" id="bundle-title" placeholder="e.g. Epoch 214 rewards">
     </div>
 
-    <details class="storage-panel">
-      <summary>File attachments · Filecoin + IPFS</summary>
-      <p>Connect your wallet to attach files to any transaction. You pay for storage with your own Filecoin account.</p>
-      <button type="button" class="small-btn" id="connect-wallet">Connect Filecoin wallet</button>
-      <button type="button" class="small-btn" id="review-approval">Review storage approval</button>
-      <p id="wallet-status" role="status" aria-live="polite">No wallet connected.</p>
-      <a href="https://pay.filecoin.cloud/console" target="_blank" rel="noopener noreferrer">Set up storage funding &amp; permissions ↗</a>
-      <p>Use Filecoin mainnet. Keep FIL for gas and USDFC in your Filecoin Pay account. Storage has ongoing costs.</p>
-      <p>Files are public and unencrypted. Removing an attachment only removes it from this draft; it does not delete stored data or stop billing. Up to 5 files per entry, 25 MB each.</p>
-    </details>
+    <div class="storage-panel">
+      <strong>Notes &amp; small files, right in the link</strong>
+      <p>No account, wallet, upload, or storage fee. Files stay in your browser and are included when you generate the link.</p>
+      <p>Up to 5 attachments per entry, 8 KB per embedded file. For larger files, add an existing shared-file URL. Anyone with the bundle link can read its notes and embedded files.</p>
+    </div>
     <p id="editor-status" class="status" role="status" aria-live="polite"></p>
     <div id="rows" class="rows"></div>
 
@@ -476,6 +477,7 @@
       <button type="button" class="small-btn" id="import-urls">Add URLs to entries</button>
     </div>
 
+    <p id="link-size" class="link-size" role="status" aria-live="polite"></p>
     <button class="seal-btn" id="seal-btn" type="button" disabled>Generate bundle link</button>
 
     <div class="result" id="result">
@@ -484,7 +486,7 @@
         <input type="text" id="result-link" readonly>
         <button class="copy-btn" id="copy-btn" type="button">Copy</button>
       </div>
-      <div class="result-hint">Paste this into your spreadsheet cell. Links and attachment references live inside this URL. Files are stored separately on Filecoin. Changes require generating a new bundle link.</div>
+      <div class="result-hint">Paste this into your spreadsheet cell. Notes and embedded files live inside this URL. Keep the entire link, including everything after #. Changes require generating a new link. Long links may be truncated by sharing apps.</div>
     </div>
   </div>
 
@@ -505,19 +507,9 @@
     <a href="#" class="new-bundle-link" id="new-bundle-link">&larr; start a new bundle</a>
   </div>
 
-  <footer>links in the URL &middot; optional files on Filecoin / IPFS</footer>
+  <footer>notes &amp; small files in the URL &middot; no storage fees</footer>
 </div>
 
-<dialog id="approval-dialog" aria-labelledby="approval-title">
-  <h2 id="approval-title">Approve Filecoin Warm Storage</h2>
-  <p>Account: <span id="approval-account" class="mono"></span></p>
-  <p>Operator: <span id="approval-operator" class="mono"></span></p>
-  <p>This grants the Warm Storage operator maximum (effectively unlimited) USDFC payment-rate and lockup allowances within Filecoin Pay, with the network's default maximum lockup period. It can create storage payment streams and lock deposited funds, including future deposits.</p>
-  <p>This action does not deposit or transfer additional USDFC into Filecoin Pay. The approval transaction costs FIL gas. You can manage or revoke operator permissions separately.</p>
-  <p>Your wallet will show the transaction for final approval.</p>
-  <button type="button" class="small-btn" id="cancel-approval">Cancel</button>
-  <button type="button" class="small-btn" id="confirm-approval">Approve operator in wallet</button>
-</dialog>
 <script type="module" src="/src/app.js"></script>
 
 </html>
