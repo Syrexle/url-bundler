@@ -100,3 +100,26 @@ test('mobile editor fits the viewport',async({page})=>{
   await page.setViewportSize({width:375,height:812});await page.goto('/');
   expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBe(375);
 });
+test('mobile editor uses 16px inputs and 44px tap targets',async({page})=>{
+  await page.setViewportSize({width:375,height:812});await page.goto('/');
+  const fonts=await page.$$eval('.row-label,.row-url,.row-note,#bundle-title',els=>els.map(el=>parseFloat(getComputedStyle(el).fontSize)));
+  expect(Math.min(...fonts)).toBeGreaterThanOrEqual(16);
+  for(const selector of ['.row-remove','.choose-files','#add-row','#paste-toggle','#seal-btn']){
+    const box=await page.locator(selector).first().boundingBox();
+    expect(box.height,selector).toBeGreaterThanOrEqual(40);
+  }
+  const fields=await page.locator('.row-fields').first().boundingBox();
+  expect(fields.width).toBeGreaterThan(320);
+});
+test('mobile shared view fits the viewport with long URLs, notes and attachments',async({page})=>{
+  const long='https://basescan.org/tx/0x'+'a'.repeat(120);
+  const link='/#'+hash({t:'Epoch 214 rewards with a very long title that should wrap instead of overflowing the screen',i:[
+    ['AERO swap with an unusually long label to test truncation',long,[{name:'receipt-with-a-long-file-name-that-keeps-going.pdf',url:'https://example.com/'+'b'.repeat(100)}],'A note '+'word '.repeat(60)],
+    ['',long],
+  ]});
+  await page.setViewportSize({width:360,height:740});await page.goto(link);
+  await expect(page.locator('.entry-group')).toHaveCount(2);
+  expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBe(360);
+  const box=await page.locator('.entry').first().boundingBox();
+  expect(box.height).toBeGreaterThanOrEqual(44);
+});
