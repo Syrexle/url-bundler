@@ -1,4 +1,9 @@
+<!doctype html>
+<html lang="en">
 <meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#e6e2d6" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#050506" media="(prefers-color-scheme: dark)">
 <title>Ledger Line</title>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Rajdhani:wght@500;600;700&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500;600&display=swap">
 <style>
@@ -407,6 +412,98 @@
     letter-spacing: 0.02em;
   }
 
+  .storage-panel { border: 1px solid var(--border); padding: 14px; border-radius: 3px; margin-bottom: 24px; font-size: 12px; color: var(--text-muted); }
+  .storage-panel summary { cursor: pointer; color: var(--text); font-weight: 500; }
+  .storage-panel a, .attachment-link { color: var(--accent); overflow-wrap: anywhere; }
+  .small-btn { border: 1px solid var(--border-strong); border-radius: 3px; padding: 6px 9px; background: var(--surface); color: var(--text); cursor: pointer; font: inherit; font-size: 12px; }
+  .small-btn:disabled { opacity: .5; cursor: not-allowed; }
+  .attachments { border-top: 1px solid var(--border); padding: 10px 12px; font-size: 12px; }
+  .file-list { list-style: none; padding: 0; margin: 8px 0 0; }
+  .file-list li { margin-top: 10px; overflow-wrap: anywhere; }
+  .file-list button { margin: 5px 5px 0 0; }
+  .file-status, .status { font-size: 12px; color: var(--text-muted); overflow-wrap: anywhere; }
+  .file-error { color: var(--bad); }
+  .entry-attachments { padding: 0 12px 14px 38px; display: grid; gap: 8px; font-size: 12px; }
+  .row-fields { min-width: 0; }
+  .entry { border-top: 0; }
+  .entry-group { border-top: 1px solid var(--border); }
+  .attachment-link { display: block; }
+  .row-note { min-height: 68px; border: 0; border-top: 1px solid var(--border); border-radius: 0; font-size: 12.5px; padding: 10px 12px; resize: vertical; }
+  .shared-file { margin-top: 10px; }
+  .shared-file summary { cursor: pointer; color: var(--text-muted); }
+  .shared-file input { border: 1px solid var(--border); margin: 8px 0; }
+  .entry-note { margin: 0 12px 14px 38px; font-size: 13px; white-space: pre-wrap; overflow-wrap: anywhere; }
+  .link-size { font: 11px "IBM Plex Mono", monospace; color: var(--text-muted); margin: 16px 0; overflow-wrap: anywhere; }
+  .link-warning { color: var(--yellow); }
+  .link-size.file-error { color: var(--bad); }
+  .attachment-download { text-align: left; overflow-wrap: anywhere; max-width: 100%; }
+  .entry-label, .entry-url { display: block; }
+  .entry-text br { display: none; }
+  h1, .lede { overflow-wrap: anywhere; }
+  .hint-touch { display: none; }
+  html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+  button, summary { touch-action: manipulation; }
+  @media (hover: none) and (pointer: coarse) {
+    .hint-desktop { display: none; }
+    .hint-touch { display: inline; }
+  }
+
+  /* ---- mobile ---- */
+  @media (max-width: 600px) {
+    body { min-height: 100dvh; }
+    .page {
+      padding: 24px max(16px, env(safe-area-inset-right)) calc(56px + env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left));
+    }
+    header.masthead { margin-bottom: 28px; }
+    .tagline { display: none; }
+    h1 { font-size: 26px; line-height: 1.15; }
+    .lede { font-size: 15px; margin-bottom: 24px; }
+
+    /* 16px inputs stop iOS Safari from zooming the page on focus */
+    .page input[type="text"], .page input[type="url"], .page textarea { font-size: 16px; }
+    .page input[type="text"], .page input[type="url"] { min-height: 44px; }
+
+    /* entry card: number + remove on one header line, fields use the full width */
+    .rows { gap: 14px; }
+    .row {
+      grid-template-columns: 1fr auto;
+      grid-template-areas: "num remove" "fields fields";
+      gap: 6px 10px;
+    }
+    .row-num { grid-area: num; justify-self: start; }
+    .row-remove { grid-area: remove; width: 44px; min-height: 40px; font-size: 20px; }
+    .row-fields { grid-area: fields; }
+    .row-fields input { padding: 10px 12px; }
+    .row-note { min-height: 84px; padding: 12px; }
+
+    .attachments { padding: 12px; }
+    .small-btn { min-height: 44px; padding: 10px 14px; font-size: 14px; }
+    .shared-file summary { padding: 12px 0; font-size: 14px; }
+    .file-list button { margin-top: 8px; }
+
+    .row-actions { margin: 12px 0 24px; }
+    .add-row, .paste-toggle { min-height: 44px; padding: 0 4px; font-size: 14px; }
+    .storage-panel { padding: 12px; font-size: 13px; }
+    .link-size { font-size: 12px; }
+
+    .seal-btn, .open-all-btn { min-height: 52px; font-size: 18px; }
+    .link-row { flex-direction: column; }
+    .copy-btn { min-height: 48px; font-size: 15px; }
+    .result-hint, .popup-hint { font-size: 13px; }
+
+    .entry { padding: 14px 2px; gap: 10px; }
+    .entry-label { font-size: 15px; }
+    .entry-url { font-size: 11.5px; }
+    .entry-go { font-size: 12px; }
+    .entry-note { margin-left: 34px; margin-right: 2px; }
+    .entry-attachments { padding: 0 2px 14px 34px; }
+    .entry-attachments .small-btn { width: 100%; }
+    .receipt-meta { margin-bottom: 0; }
+    .new-bundle-link {
+      display: inline-flex; align-items: center; min-height: 44px; font-size: 14px;
+      border-bottom: 0; text-decoration: underline dotted var(--border-strong); text-underline-offset: 5px;
+    }
+  }
   [hidden] { display: none !important; }
 </style>
 
@@ -429,18 +526,26 @@
       <input type="text" id="bundle-title" placeholder="e.g. Epoch 214 rewards">
     </div>
 
+    <div class="storage-panel">
+      <strong>Notes &amp; small files, right in the link</strong>
+      <p>No account, wallet, upload, or storage fee. Files stay in your browser and are included when you generate the link.</p>
+      <p>Up to 5 attachments per entry, 8 KB per embedded file. For larger files, add an existing shared-file URL. Anyone with the bundle link can read its notes and embedded files.</p>
+    </div>
+    <p id="editor-status" class="status" role="status" aria-live="polite"></p>
     <div id="rows" class="rows"></div>
 
     <div class="row-actions">
       <button class="add-row" id="add-row" type="button">+ add line</button>
-      <button class="paste-toggle" id="paste-toggle" type="button">paste a list instead</button>
+      <button class="paste-toggle" id="paste-toggle" type="button">import a list</button>
     </div>
 
     <div id="paste-block" class="field" hidden>
       <label class="field-label">Paste URLs (one per line)</label>
       <textarea class="paste-area" id="paste-area" placeholder="https://basescan.org/tx/0xabc...&#10;https://basescan.org/tx/0xdef...&#10;https://arbiscan.io/tx/0x123..."></textarea>
+      <button type="button" class="small-btn" id="import-urls">Add URLs to entries</button>
     </div>
 
+    <p id="link-size" class="link-size" role="status" aria-live="polite"></p>
     <button class="seal-btn" id="seal-btn" type="button" disabled>Generate bundle link</button>
 
     <div class="result" id="result">
@@ -449,7 +554,7 @@
         <input type="text" id="result-link" readonly>
         <button class="copy-btn" id="copy-btn" type="button">Copy</button>
       </div>
-      <div class="result-hint">Paste this into your spreadsheet cell. Nothing is stored on a server — the links live inside the URL itself.</div>
+      <div class="result-hint">Paste this into your spreadsheet cell. Notes and embedded files live inside this URL. Keep the entire link, including everything after #. Changes require generating a new link. Long links may be truncated by sharing apps.</div>
     </div>
   </div>
 
@@ -465,226 +570,14 @@
     <div class="entries" id="entries"></div>
 
     <button class="open-all-btn" id="open-all-btn" type="button">Open all in new tabs</button>
-    <p class="popup-hint">Your browser may block some tabs after the first few — allow popups for this page if that happens.</p>
+    <p class="popup-hint"><span class="hint-desktop">Your browser may block some tabs after the first few — allow popups for this page if that happens.</span><span class="hint-touch">Phones usually allow only one new tab at a time. Tap each link above to open it.</span></p>
 
     <a href="#" class="new-bundle-link" id="new-bundle-link">&larr; start a new bundle</a>
   </div>
 
-  <footer>no accounts &middot; no server storage &middot; the link is the database</footer>
+  <footer>notes &amp; small files in the URL &middot; no storage fees</footer>
 </div>
 
-<script>
-(function () {
-  "use strict";
+<script type="module" src="/src/app.js"></script>
 
-  function toBase64Url(str) {
-    var b64 = btoa(unescape(encodeURIComponent(str)));
-    return b64.replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
-  }
-  function fromBase64Url(str) {
-    var b64 = str.replace(/-/g, "+").replace(/_/g, "/");
-    while (b64.length % 4) b64 += "=";
-    return decodeURIComponent(escape(atob(b64)));
-  }
-
-  function isLikelyUrl(v) {
-    if (!v) return false;
-    return /^https?:\/\/\S+\.\S+/i.test(v.trim());
-  }
-
-  var CHIP_CLASSES = ["c0", "c1", "c2", "c3"];
-
-  // ---------------- CREATE VIEW ----------------
-  var rowsEl = document.getElementById("rows");
-  var addRowBtn = document.getElementById("add-row");
-  var sealBtn = document.getElementById("seal-btn");
-  var titleInput = document.getElementById("bundle-title");
-  var pasteToggle = document.getElementById("paste-toggle");
-  var pasteBlock = document.getElementById("paste-block");
-  var pasteArea = document.getElementById("paste-area");
-  var resultBox = document.getElementById("result");
-  var resultLink = document.getElementById("result-link");
-  var copyBtn = document.getElementById("copy-btn");
-
-  var rowCount = 0;
-
-  function makeRow(label, url) {
-    var chip = CHIP_CLASSES[rowCount % 4];
-    rowCount++;
-    var row = document.createElement("div");
-    row.className = "row";
-    row.innerHTML =
-      '<span class="row-num ' + chip + '"></span>' +
-      '<div class="row-fields">' +
-        '<input type="text" class="row-label" placeholder="label (optional) — e.g. AERO/USDC swap">' +
-        '<input type="url" class="row-url" placeholder="https://basescan.org/tx/0x...">' +
-      '</div>' +
-      '<button type="button" class="row-remove" title="Remove line">&times;</button>';
-    row.querySelector(".row-label").value = label || "";
-    row.querySelector(".row-url").value = url || "";
-    row.querySelector(".row-remove").addEventListener("click", function () {
-      row.remove();
-      validate();
-    });
-    row.querySelector(".row-url").addEventListener("input", validate);
-    rowsEl.appendChild(row);
-    return row;
-  }
-
-  function currentRows() {
-    return Array.prototype.map.call(rowsEl.querySelectorAll(".row"), function (row) {
-      return {
-        label: row.querySelector(".row-label").value.trim(),
-        url: row.querySelector(".row-url").value.trim()
-      };
-    });
-  }
-
-  function validate() {
-    var rows = currentRows().filter(function (r) { return r.url; });
-    var anyBadUrl = rows.some(function (r) { return !isLikelyUrl(r.url); });
-    sealBtn.disabled = rows.length === 0 || anyBadUrl;
-    resultBox.classList.remove("show");
-  }
-
-  addRowBtn.addEventListener("click", function () { makeRow(); validate(); });
-
-  pasteToggle.addEventListener("click", function () {
-    var showing = !pasteBlock.hasAttribute("hidden");
-    if (showing) {
-      pasteBlock.setAttribute("hidden", "");
-      pasteToggle.textContent = "paste a list instead";
-    } else {
-      pasteBlock.removeAttribute("hidden");
-      pasteToggle.textContent = "use the line editor instead";
-      pasteArea.focus();
-    }
-  });
-
-  pasteArea.addEventListener("input", function () {
-    var lines = pasteArea.value.split(/\n+/).map(function (l) { return l.trim(); }).filter(Boolean);
-    sealBtn.disabled = lines.length === 0 || lines.some(function (l) { return !isLikelyUrl(l); });
-    resultBox.classList.remove("show");
-  });
-
-  sealBtn.addEventListener("click", function () {
-    var items;
-    if (!pasteBlock.hasAttribute("hidden") && pasteArea.value.trim()) {
-      items = pasteArea.value.split(/\n+/).map(function (l) { return l.trim(); }).filter(Boolean)
-        .map(function (u) { return ["", u]; });
-    } else {
-      items = currentRows().filter(function (r) { return r.url; })
-        .map(function (r) { return [r.label, r.url]; });
-    }
-    if (!items.length) return;
-
-    var payload = { t: titleInput.value.trim(), i: items };
-    var encoded = toBase64Url(JSON.stringify(payload));
-    var base = location.origin + location.pathname;
-    var link = base + "#" + encoded;
-
-    resultLink.value = link;
-    resultBox.classList.add("show");
-    copyBtn.textContent = "Copy";
-    copyBtn.classList.remove("copied");
-  });
-
-  copyBtn.addEventListener("click", function () {
-    resultLink.select();
-    resultLink.setSelectionRange(0, resultLink.value.length);
-    navigator.clipboard.writeText(resultLink.value).then(function () {
-      copyBtn.textContent = "Copied";
-      copyBtn.classList.add("copied");
-    }).catch(function () {
-      document.execCommand("copy");
-      copyBtn.textContent = "Copied";
-      copyBtn.classList.add("copied");
-    });
-  });
-
-  // seed with three blank rows to start
-  makeRow(); makeRow(); makeRow();
-
-  // ---------------- VIEW MODE ----------------
-  var createView = document.getElementById("create-view");
-  var viewView = document.getElementById("view-view");
-  var viewTitle = document.getElementById("view-title");
-  var viewLede = document.getElementById("view-lede");
-  var entriesEl = document.getElementById("entries");
-  var entryCount = document.getElementById("entry-count");
-  var openAllBtn = document.getElementById("open-all-btn");
-  var newBundleLink = document.getElementById("new-bundle-link");
-
-  function hostOf(url) {
-    try { return new URL(url).hostname.replace(/^www\./, ""); }
-    catch (e) { return url; }
-  }
-
-  function renderView() {
-    var hash = location.hash.replace(/^#/, "");
-    if (!hash) {
-      createView.hidden = false;
-      viewView.hidden = true;
-      return;
-    }
-    var data;
-    try {
-      data = JSON.parse(fromBase64Url(hash));
-      if (!data || !Array.isArray(data.i) || !data.i.length) throw new Error("empty");
-    } catch (e) {
-      createView.hidden = false;
-      viewView.hidden = true;
-      return;
-    }
-
-    createView.hidden = true;
-    viewView.hidden = false;
-
-    viewTitle.textContent = data.t ? data.t : "Bundled transactions";
-    viewLede.textContent = data.t
-      ? "Everything logged under this row — " + data.i.length + " link" + (data.i.length === 1 ? "" : "s") + "."
-      : "Everything logged under this row.";
-    entryCount.textContent = data.i.length + " link" + (data.i.length === 1 ? "" : "s");
-
-    entriesEl.innerHTML = "";
-    data.i.forEach(function (pair, idx) {
-      var label = pair[0], url = pair[1];
-      var chip = CHIP_CLASSES[idx % 4];
-      var a = document.createElement("a");
-      a.className = "entry";
-      a.href = url;
-      a.target = "_blank";
-      a.rel = "noopener noreferrer";
-      a.innerHTML =
-        '<span class="entry-num ' + chip + '">' + (idx + 1) + '</span>' +
-        '<span class="entry-text">' +
-          '<span class="entry-label">' + (label ? escapeHtml(label) : hostOf(url)) + '</span><br>' +
-          '<span class="entry-url">' + escapeHtml(url) + '</span>' +
-        '</span>' +
-        '<span class="entry-go">open &rarr;</span>';
-      entriesEl.appendChild(a);
-    });
-
-    openAllBtn.onclick = function () {
-      data.i.forEach(function (pair, idx) {
-        setTimeout(function () { window.open(pair[1], "_blank", "noopener,noreferrer"); }, idx * 120);
-      });
-    };
-  }
-
-  function escapeHtml(s) {
-    return s.replace(/[&<>"']/g, function (c) {
-      return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c];
-    });
-  }
-
-  newBundleLink.addEventListener("click", function (e) {
-    e.preventDefault();
-    history.pushState("", document.title, location.pathname + location.search);
-    renderView();
-  });
-
-  window.addEventListener("hashchange", renderView);
-  renderView();
-})();
-</script>
+</html>
